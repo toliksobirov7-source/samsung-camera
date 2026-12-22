@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Camera APK
 
 on:
   push:
@@ -8,33 +8,38 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
+      - name: Fayllarni olish
+        uses: actions/checkout@v4
+
+      - name: ZIP arxivni ochish
+        run: |
+          unzip -q *.zip -d loyiha
+          if [ ! -f loyiha/gradlew ]; then
+            mv loyiha/*/* loyiha/ 2>/dev/null || true
+          fi
+
+      - name: Java 17 o'rnatish
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-      - name: Unzip, Generate Keystore and Build Debug APK
+
+      - name: Debug Keystore yaratish
         run: |
-          if ls *.zip 1> /dev/null 2>&1; then
-            unzip -o "*.zip" -d project_files
-          fi
-          SETTINGS_FILE=$(find . -name "settings.gradle*" | head -n 1)
-          cd "$(dirname "$SETTINGS_FILE")"
-          if [ ! -f "debug.keystore" ]; then
-            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          if [ -f "./gradlew" ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
-      - name: Upload APK
+          keytool -genkey -v -keystore loyiha/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Gradle ruxsatini berish
+        run: chmod +x loyiha/gradlew
+
+      - name: APK yig'ish
+        working-directory: ./loyiha
+        run: ./gradlew assembleDebug
+
+      - name: Tayyor APK ni saqlash
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: "**/build/outputs/apk/debug/*.apk"
+          name: camera-ilova
+          path: loyiha/app/build/outputs/apk/debug/*.apk
+
